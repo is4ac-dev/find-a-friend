@@ -5,6 +5,10 @@
   "scripts": {
     "dev": "node --watch --env-file=.env src/server.ts",
     "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "vitest run --project e2e",
+    "test:coverage": "vitest run --coverage",
     "local:setup": "pnpm install && pnpm env:setup && pnpm infra:up",
     "env:setup": "node -e \"require('node:fs').copyFileSync('.env.example', '.env')\"",
     "infra:up": "docker compose up -d",
@@ -26,14 +30,17 @@
   "type": "module",
   "imports": {
     "#root/*": "./src/*",
+    "#test/*": "./test/*",
     "#modules/*": "./src/modules/*",
     "#features/*": "./src/features/*"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@fastify/swagger": "^9.10.0",
