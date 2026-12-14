@@ -1,0 +1,28 @@
+{
+  "name": "find-a-friend",
+  "version": "1.0.0",
+  "description": "API for a pet adoption system",
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "env:setup": "node -e \"require('node:fs').copyFileSync('.env.example', '.env')\""
+  },
+  "author": "Isaac Monteiro",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.29.0",
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "fastify": "^5.12.9",
+    "zod": "^4.6.7"
+  }
+}
