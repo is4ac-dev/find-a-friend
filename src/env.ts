@@ -4,6 +4,7 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['DEV', 'HLG', 'PROD']).default('DEV'),
   HOST: z.coerce.string().default('0.0.0.0'),
   PORT: z.coerce.number().default(3000),
+  DATABASE_URL: z.url(),
 });
 
 const envTransaction = envSchema.safeParse(process.env);
