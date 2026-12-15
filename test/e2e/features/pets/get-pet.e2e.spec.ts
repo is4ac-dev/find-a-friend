@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '#root/app.ts';
+import { createOrg } from '#test/factories/org.ts';
 import { createPet } from '#test/factories/pet.ts';
 
 describe('GET /pets/:id', () => {
@@ -12,8 +13,9 @@ describe('GET /pets/:id', () => {
     await app.close();
   });
 
-  it('should be able to get a pet by id without authentication', async () => {
-    const pet = await createPet();
+  it('should be able to get a pet by id with the org whatsapp without authentication', async () => {
+    const org = await createOrg({ whatsapp: '11988887777' });
+    const pet = await createPet({ orgId: org.id });
 
     const response = await app.inject({ method: 'GET', url: `/pets/${pet.id}` });
 
@@ -25,6 +27,7 @@ describe('GET /pets/:id', () => {
       about: 'Friendly and playful.',
       age: 'ADULT',
       size: 'MEDIUM',
+      org_whatsapp: '11988887777',
     });
   });
 

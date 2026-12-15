@@ -11,3 +11,5 @@ export type Pet = {
   size: PetSize;
   createdAt?: Date | undefined;
 };
+
+export type PetDetails = Pet & { orgWhatsapp: string };

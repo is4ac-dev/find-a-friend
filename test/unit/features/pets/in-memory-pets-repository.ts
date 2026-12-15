@@ -13,8 +13,15 @@ export class InMemoryPetsRepository {
     return pet;
   }
 
-  async findById(id: string) {
-    return this.items.find((pet) => pet.id === id) ?? null;
+  async findDetailsById(id: string) {
+    const pet = this.items.find((item) => item.id === id);
+    const org = this.orgsRepository.items.find((item) => item.id === pet?.orgId);
+
+    if (!pet || !org) {
+      return null;
+    }
+
+    return { ...pet, orgWhatsapp: org.whatsapp };
   }
 
   async findManyByLocation({ state, city, age, size }: FindManyPetsByLocationFilters) {

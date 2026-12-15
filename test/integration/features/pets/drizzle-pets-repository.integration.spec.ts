@@ -20,17 +20,18 @@ describe('DrizzlePetsRepository', () => {
     expect(persisted).toMatchObject(pet);
   });
 
-  it('should be able to find a pet by id', async () => {
+  it('should be able to find a pet by id with the whatsapp of its org', async () => {
     const sut = new DrizzlePetsRepository();
-    const pet = await createPet();
+    const org = await createOrg({ whatsapp: '11988887777' });
+    const pet = await createPet({ orgId: org.id });
 
-    expect(await sut.findById(pet.id)).toEqual(pet);
+    expect(await sut.findDetailsById(pet.id)).toEqual({ ...pet, orgWhatsapp: '11988887777' });
   });
 
   it('should return null when finding a pet that does not exist', async () => {
     const sut = new DrizzlePetsRepository();
 
-    expect(await sut.findById(randomUUID())).toBeNull();
+    expect(await sut.findDetailsById(randomUUID())).toBeNull();
   });
 
   it('should be able to find pets only from orgs in the given state and city', async () => {

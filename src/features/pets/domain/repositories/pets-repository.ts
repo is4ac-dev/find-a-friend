@@ -1,4 +1,4 @@
-import type { Pet, PetAge, PetSize } from '../entities/pet.ts';
+import type { Pet, PetAge, PetDetails, PetSize } from '../entities/pet.ts';
 
 export type FindManyPetsByLocationFilters = {
   state: string;
@@ -9,6 +9,6 @@ export type FindManyPetsByLocationFilters = {
 
 export interface PetsRepository {
   create(pet: Pet): Promise<Pet>;
-  findById(id: string): Promise<Pet | null>;
+  findDetailsById(id: string): Promise<PetDetails | null>;
   findManyByLocation(filters: FindManyPetsByLocationFilters): Promise<Pet[]>;
 }

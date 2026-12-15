@@ -14,10 +14,14 @@ export class DrizzlePetsRepository implements PetsRepository {
     return created!;
   }
 
-  async findById(id: string) {
-    const [pet] = await db.select().from(pets).where(eq(pets.id, id));
+  async findDetailsById(id: string) {
+    const [row] = await db
+      .select({ pet: pets, orgWhatsapp: orgs.whatsapp })
+      .from(pets)
+      .innerJoin(orgs, eq(pets.orgId, orgs.id))
+      .where(eq(pets.id, id));
 
-    return pet ?? null;
+    return row ? { ...row.pet, orgWhatsapp: row.orgWhatsapp } : null;
   }
 
   async findManyByLocation({ state, city, age, size }: FindManyPetsByLocationFilters) {
