@@ -12,7 +12,7 @@ describe('POST /sessions', () => {
     await app.close();
   });
 
-  it('should be able to authenticate an org and receive a token', async () => {
+  it('should be able to authenticate an org and receive a token and a refresh token', async () => {
     const org = await createOrgWithPassword();
 
     const response = await app.inject({
@@ -22,8 +22,23 @@ describe('POST /sessions', () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ token: expect.any(String) });
+    expect(response.json()).toEqual({
+      token: expect.any(String),
+      refresh_token: expect.any(String),
+    });
     expect(app.jwt.verify<{ sub: string }>(response.json().token).sub).toBe(org.id);
+  });
+
+  it('should be able to receive a token that expires', async () => {
+    await createOrgWithPassword();
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/sessions',
+      payload: makeAuthenticateOrgBody(),
+    });
+
+    expect(app.jwt.decode<{ exp: number }>(response.json().token)?.exp).toEqual(expect.any(Number));
   });
 
   it('should not be able to authenticate with invalid credentials', async () => {

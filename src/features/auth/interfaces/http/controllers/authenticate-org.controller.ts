@@ -3,8 +3,10 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { InvalidCredentialsError } from '#features/auth/domain/errors/invalid-credentials-error.ts';
 import { makeAuthenticateOrgUseCase } from '#features/auth/factories/make-authenticate-org-use-case.ts';
+import { makeCreateRefreshTokenUseCase } from '#features/auth/factories/make-create-refresh-token-use-case.ts';
 import { authenticateOrgRequestDto } from '../../dtos/authenticate-org-request.dto.ts';
 import { authenticateOrgResponseDto } from '../../dtos/authenticate-org-response.dto.ts';
+import { ACCESS_TOKEN_OPTIONS } from '../access-token-options.ts';
 
 export async function authenticateOrgController(app: FastifyInstance) {
   app.withTypeProvider<ZodTypeProvider>().post(
@@ -33,9 +35,11 @@ export async function authenticateOrgController(app: FastifyInstance) {
           password: request.body.password,
         });
 
-        const token = app.jwt.sign({ sub: org.id });
+        const { refreshToken } = await makeCreateRefreshTokenUseCase().execute({ orgId: org.id });
 
-        return reply.status(200).send({ token });
+        const token = app.jwt.sign({ sub: org.id }, ACCESS_TOKEN_OPTIONS);
+
+        return reply.status(200).send({ token, refresh_token: refreshToken });
       } catch (error) {
         if (error instanceof InvalidCredentialsError) {
           return reply.status(401).send({ message: error.message });

@@ -9,6 +9,7 @@ API de adoção de pets. Fastify 5 + Zod 4 (`fastify-type-provider-zod`) + Drizz
 - `pnpm test:unit` / `test:integration` / `test:e2e`, ou `pnpm vitest run` para tudo.
 - `pnpm infra:up`: sobe o Postgres (docker compose, porta 5432). Os testes de integração e e2e precisam dele.
 - `pnpm db:generate` / `db:migrate`: migrations do Drizzle.
+- `pnpm jobs:cleanup-refresh-tokens`: apaga refresh tokens expirados (lê `.env`).
 
 O banco de testes precisa terminar em `_test` (o `global-setup` recusa outro nome) e é limpo antes de cada teste.
 
@@ -47,7 +48,7 @@ factories/       composition root: monta caso de uso + repositório (`make-*-use
 - Exemplos no Swagger: `.meta({ example: ... })` nos campos dos DTOs. O exemplo de erro reaproveita a mensagem do próprio erro de domínio.
 - O `node` puro não executa `parameter properties` (`constructor(private readonly x)`); o dev roda com `tsx`. Ainda não existe script `start` (será definido no deploy).
 - IDs são UUID (`randomUUID`), senha com `bcrypt` chamado direto no caso de uso.
-- Autenticação: `POST /sessions` devolve um JWT de acesso (`@fastify/jwt`, `sub` = id da org, sem refresh token). O caso de uso só valida credenciais e o controller assina o token. `InvalidCredentialsError` serve para email inexistente e senha errada (não revelar quais emails existem). Rotas protegidas usam `{ onRequest: [verifyJwt] }` e leem `request.user.sub`. Exige `JWT_SECRET` no `.env`; os testes usam o valor do `vitest.config.ts`.
+- Autenticação: `POST /sessions` devolve um JWT de acesso (`@fastify/jwt`, `sub` = id da org, expira em 10 min, ver `ACCESS_TOKEN_OPTIONS`) e um `refresh_token`. O caso de uso só valida credenciais e o controller assina o token e chama `CreateRefreshTokenUseCase`. `InvalidCredentialsError` serve para email inexistente e senha errada (não revelar quais emails existem). Rotas protegidas usam `{ onRequest: [verifyJwt] }`, leem `request.user.sub` (o id da org vem sempre do token, nunca do body) e declaram `security: [{ bearerAuth: [] }]` no `schema` para o Swagger/Scalar exibir o campo do Bearer token (o esquema `bearerAuth` está registrado em `app.ts`). Exemplo: `POST /pets`. Refresh token: opaco (32 bytes aleatórios), guardado só como hash SHA-256 na tabela `refresh_tokens`, válido por 7 dias e trafega no body (`refresh_token`), para servir web e mobile. `PATCH /sessions/refresh` faz rotação (revoga o usado e emite novo). Reuso de um token já revogado revoga todos os tokens da org (detecção de reuso) e devolve 401 `InvalidRefreshTokenError`. `POST /sessions/logout` (body `refresh_token`) revoga o token e é idempotente: sempre 204, e não conta como reuso. O access token já emitido continua válido até expirar (10 min). Exige `JWT_SECRET` no `.env`; os testes usam o valor do `vitest.config.ts`.
 
 ## Testes
 
@@ -72,5 +73,6 @@ Escrever os testes primeiro (TDD) e implementar depois. Um teste por regra de ne
 
 - Sem script `start` de produção.
 - Sem política de tamanho mínimo de senha (hoje `min(1)`).
-- Ainda não há rota protegida real em `src/`: o `verifyJwt` só é exercitado por uma rota registrada dentro do teste e2e. Sem refresh token nem expiração configurada no JWT.
+- A limpeza de refresh tokens expirados é um script (`pnpm jobs:cleanup-refresh-tokens`, em `auth/interfaces/jobs/`) que ainda precisa ser agendado no deploy. Só apaga os expirados; os revogados ainda válidos ficam por causa da detecção de reuso.
+- Token válido de uma org que não existe mais: o `POST /pets` devolveria 500 (violação da FK). Não há remoção de org nem `findById` em `OrgsRepository`.
 - Email duplicado simultâneo: a checagem do caso de uso não é atômica; a constraint `unique` do banco devolveria 500.

@@ -13,6 +13,7 @@
     "env:setup": "node -e \"require('node:fs').copyFileSync('.env.example', '.env')\"",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down",
+    "jobs:cleanup-refresh-tokens": "tsx --env-file=.env src/features/auth/interfaces/jobs/cleanup-refresh-tokens.job.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio"

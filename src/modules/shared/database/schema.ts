@@ -37,3 +37,18 @@ export const pets = pgTable(
     index('idx_pets_filters').on(table.age, table.size),
   ],
 );
+
+export const refreshTokens = pgTable(
+  'refresh_tokens',
+  {
+    id: uuid('id').primaryKey(),
+    orgId: uuid('org_id')
+      .notNull()
+      .references(() => orgs.id),
+    tokenHash: varchar('token_hash').notNull().unique(),
+    expiresAt: timestamp('expires_at').notNull(),
+    revokedAt: timestamp('revoked_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('idx_refresh_tokens_org_id').on(table.orgId)],
+);
