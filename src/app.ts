@@ -24,6 +24,11 @@ if (env.NODE_ENV !== 'PROD') {
         description: 'API for a pet adoption system',
         version: '1.0.0',
       },
+      components: {
+        securitySchemes: {
+          bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+        },
+      },
     },
     transform: jsonSchemaTransform,
   });
