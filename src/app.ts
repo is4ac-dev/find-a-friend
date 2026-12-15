@@ -7,6 +7,7 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import { routes } from './routes.ts';
 import { env } from './env.ts';
 
 export const app = fastify().withTypeProvider<ZodTypeProvider>();
@@ -30,3 +31,5 @@ if (env.NODE_ENV !== 'PROD') {
     routePrefix: '/docs',
   });
 }
+
+await app.register(routes);
