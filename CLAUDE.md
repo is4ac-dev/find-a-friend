@@ -1,0 +1,73 @@
+# Find a Friend API
+
+API de adoção de pets. Fastify 5 + Zod 4 (`fastify-type-provider-zod`) + Drizzle ORM + PostgreSQL, testes com Vitest, gerenciador `pnpm`.
+
+## Comandos
+
+- `pnpm dev`: sobe o servidor com `tsx watch` (lê `.env`).
+- `pnpm typecheck`: `tsc --noEmit`.
+- `pnpm test:unit` / `test:integration` / `test:e2e`, ou `pnpm vitest run` para tudo.
+- `pnpm infra:up`: sobe o Postgres (docker compose, porta 5432). Os testes de integração e e2e precisam dele.
+- `pnpm db:generate` / `db:migrate`: migrations do Drizzle.
+
+O banco de testes precisa terminar em `_test` (o `global-setup` recusa outro nome) e é limpo antes de cada teste.
+
+## Arquitetura
+
+Cada feature fica em `src/features/{feature}/` dividida em camadas:
+
+```
+domain/          regras de negócio, sem dependência externa
+  entities/        tipos do domínio (ex.: Org), sem importar do Drizzle
+  errors/          erros de domínio
+  repositories/    só as INTERFACES dos repositórios
+  use-cases/       casos de uso
+infra/           implementações técnicas
+  repositories/    implementações Drizzle das interfaces do domínio
+interfaces/      camada mais externa, expõe o serviço (independente de protocolo)
+  dtos/            schemas Zod de request/response (`*-request.dto.ts`, `*-response.dto.ts`)
+  http/
+    controllers/   controllers Fastify
+    {feature}.routes.ts   agrega os controllers da feature
+factories/       composition root: monta caso de uso + repositório (`make-*-use-case.ts`)
+```
+
+- Regra de dependência: `domain` não importa nada de `infra` nem de `interfaces`. `infra` e `interfaces` conhecem o `domain`. Só `factories/` conhece todas as camadas. Controllers chamam a factory, nunca instanciam repositório.
+- `src/routes.ts` registra as rotas de cada feature com o prefixo (`/orgs`). Os controllers declaram a rota como `''` (ou `'/:id'`), sem repetir o prefixo. `app.ts` só registra `routes`.
+- `src/modules/shared/` guarda o que é compartilhado entre features (client e schema do banco).
+- Aliases (`package.json` `imports`): `#root/*`, `#test/*`, `#modules/*`, `#features/*`. Imports locais usam extensão `.ts`.
+
+## Convenções de código
+
+- Aspas simples. TypeScript estrito (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
+- HTTP usa `snake_case` no corpo (`author_name`); o resto do código usa `camelCase`. O controller faz o mapeamento.
+- No controller, não desestruture `request.body`: leia `request.body.campo`.
+- Remover a senha do retorno é responsabilidade do **caso de uso**, não do repositório. Repositório não valida regra de negócio.
+- Exemplos no Swagger: `.meta({ example: ... })` nos campos dos DTOs. O exemplo de erro reaproveita a mensagem do próprio erro de domínio.
+- O `node` puro não executa `parameter properties` (`constructor(private readonly x)`); o dev roda com `tsx`. Ainda não existe script `start` (será definido no deploy).
+- IDs são UUID (`randomUUID`), senha com `bcrypt` chamado direto no caso de uso.
+
+## Testes
+
+Escrever os testes primeiro (TDD) e implementar depois. Um teste por regra de negócio; evitar testes redundantes (se uma asserção já implica a outra, manter só uma).
+
+- Nomes de `it`: `should be able to ...` / `should not be able to ...`.
+- Unitários: `test/unit/features/{feature}/` com `in-memory-{feature}-repository.ts` e `utils/` para todos os helpers (`makeSut`, `makeCreateOrgInput`, `expectUuid`...). Cada teste monta seu estado com `makeSut()`; sem `let` compartilhado nem `beforeEach`.
+- Integração: `test/integration/features/{feature}/` testa os repositórios Drizzle contra o banco real.
+- E2E: `test/e2e/features/{feature}/` usa `app.inject`, com helpers em `utils/`.
+- Dados de teste de banco: `test/factories/` (`makeX` monta o objeto, `createX` grava no banco).
+
+## Fluxo de trabalho
+
+- Responder em português; código, nomes de teste e commits em inglês.
+- Commits no estilo Conventional Commits (`feat:`, `chore:`...), com o trailer de co-autoria.
+- **Não criar branch, commit ou push sem o usuário pedir.** Pedido de commit/push vale para a branch atual (hoje, `main`).
+- Antes de decisões de arquitetura ou de escopo, dar uma recomendação e perguntar. Não inventar responsabilidades nem regras que não foram pedidas.
+- Não encerrar processos que o usuário iniciou (por exemplo o `pnpm dev` dele).
+- Ao terminar uma mudança, rodar `pnpm typecheck` e os testes afetados.
+
+## Pendências conhecidas
+
+- Sem script `start` de produção.
+- Sem política de tamanho mínimo de senha (hoje `min(1)`).
+- Email duplicado simultâneo: a checagem do caso de uso não é atômica; a constraint `unique` do banco devolveria 500.
