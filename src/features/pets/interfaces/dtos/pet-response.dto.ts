@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const createPetResponseDto = z.object({
+export const petResponseDto = z.object({
   id: z.uuid().meta({ example: '5d1f3c7a-8b2e-4e60-b1a4-9c3f6e2d8a14' }),
   org_id: z.uuid().meta({ example: '0b5c2a1e-6f1d-4c3a-9a57-2f8e9d4b7c10' }),
   name: z.string().meta({ example: 'Rex' }),
