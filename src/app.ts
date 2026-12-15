@@ -1,3 +1,4 @@
+import fastifyJwt from '@fastify/jwt';
 import fastifySwagger from '@fastify/swagger';
 import scalarApiReference from '@scalar/fastify-api-reference';
 import fastify from 'fastify';
@@ -31,5 +32,7 @@ if (env.NODE_ENV !== 'PROD') {
     routePrefix: '/docs',
   });
 }
+
+await app.register(fastifyJwt, { secret: env.JWT_SECRET });
 
 await app.register(routes);

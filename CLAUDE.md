@@ -28,12 +28,13 @@ interfaces/      camada mais externa, expõe o serviço (independente de protoco
   dtos/            schemas Zod de request/response (`*-request.dto.ts`, `*-response.dto.ts`)
   http/
     controllers/   controllers Fastify
+    middlewares/   hooks Fastify reutilizáveis (ex.: `verifyJwt` em `features/auth`)
     {feature}.routes.ts   agrega os controllers da feature
 factories/       composition root: monta caso de uso + repositório (`make-*-use-case.ts`)
 ```
 
 - Regra de dependência: `domain` não importa nada de `infra` nem de `interfaces`. `infra` e `interfaces` conhecem o `domain`. Só `factories/` conhece todas as camadas. Controllers chamam a factory, nunca instanciam repositório.
-- `src/routes.ts` registra as rotas de cada feature com o prefixo (`/orgs`). Os controllers declaram a rota como `''` (ou `'/:id'`), sem repetir o prefixo. `app.ts` só registra `routes`.
+- `src/routes.ts` registra as rotas de cada feature com o prefixo (`/orgs`, `/sessions`). Os controllers declaram a rota como `''` (ou `'/:id'`), sem repetir o prefixo. `app.ts` só registra `routes`.
 - `src/modules/shared/` guarda o que é compartilhado entre features (client e schema do banco).
 - Aliases (`package.json` `imports`): `#root/*`, `#test/*`, `#modules/*`, `#features/*`. Imports locais usam extensão `.ts`.
 
@@ -46,6 +47,7 @@ factories/       composition root: monta caso de uso + repositório (`make-*-use
 - Exemplos no Swagger: `.meta({ example: ... })` nos campos dos DTOs. O exemplo de erro reaproveita a mensagem do próprio erro de domínio.
 - O `node` puro não executa `parameter properties` (`constructor(private readonly x)`); o dev roda com `tsx`. Ainda não existe script `start` (será definido no deploy).
 - IDs são UUID (`randomUUID`), senha com `bcrypt` chamado direto no caso de uso.
+- Autenticação: `POST /sessions` devolve um JWT de acesso (`@fastify/jwt`, `sub` = id da org, sem refresh token). O caso de uso só valida credenciais e o controller assina o token. `InvalidCredentialsError` serve para email inexistente e senha errada (não revelar quais emails existem). Rotas protegidas usam `{ onRequest: [verifyJwt] }` e leem `request.user.sub`. Exige `JWT_SECRET` no `.env`; os testes usam o valor do `vitest.config.ts`.
 
 ## Testes
 
@@ -70,4 +72,5 @@ Escrever os testes primeiro (TDD) e implementar depois. Um teste por regra de ne
 
 - Sem script `start` de produção.
 - Sem política de tamanho mínimo de senha (hoje `min(1)`).
+- Ainda não há rota protegida real em `src/`: o `verifyJwt` só é exercitado por uma rota registrada dentro do teste e2e. Sem refresh token nem expiração configurada no JWT.
 - Email duplicado simultâneo: a checagem do caso de uso não é atômica; a constraint `unique` do banco devolveria 500.

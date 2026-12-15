@@ -5,6 +5,7 @@ const TEST_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/find_a_
 const baseEnv = {
   NODE_ENV: 'DEV',
   DATABASE_URL: TEST_DATABASE_URL,
+  JWT_SECRET: 'test-jwt-secret',
 };
 
 const databaseProject = {

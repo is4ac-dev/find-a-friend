@@ -5,6 +5,7 @@ const envSchema = z.object({
   HOST: z.coerce.string().default('0.0.0.0'),
   PORT: z.coerce.number().default(3000),
   DATABASE_URL: z.url(),
+  JWT_SECRET: z.string().min(1),
 });
 
 const envTransaction = envSchema.safeParse(process.env);
