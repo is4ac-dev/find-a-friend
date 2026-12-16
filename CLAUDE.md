@@ -5,6 +5,8 @@ API de adoção de pets. Fastify 5 + Zod 4 (`fastify-type-provider-zod`) + Drizz
 ## Comandos
 
 - `pnpm dev`: sobe o servidor com `tsx watch` (lê `.env`).
+- `pnpm build`: gera `dist/server.js` (bundle ESM via `tsup`, config em `tsup.config.ts`). Bundler porque o `node` puro não resolve os aliases `#root/*` nem imports `.ts`.
+- `pnpm start`: roda `dist/server.js` com `node` (lê `.env` se existir; em produção usa as variáveis do ambiente). Exige `pnpm build` antes.
 - `pnpm typecheck`: `tsc --noEmit`.
 - `pnpm test:unit` / `test:integration` / `test:e2e`, ou `pnpm vitest run` para tudo.
 - `pnpm infra:up`: sobe o Postgres (docker compose, porta 5432). Os testes de integração e e2e precisam dele.
@@ -46,7 +48,7 @@ factories/       composition root: monta caso de uso + repositório (`make-*-use
 - No controller, não desestruture `request.body`: leia `request.body.campo`.
 - Remover a senha do retorno é responsabilidade do **caso de uso**, não do repositório. Repositório não valida regra de negócio.
 - Exemplos no Swagger: `.meta({ example: ... })` nos campos dos DTOs. O exemplo de erro reaproveita a mensagem do próprio erro de domínio.
-- O `node` puro não executa `parameter properties` (`constructor(private readonly x)`); o dev roda com `tsx`. Ainda não existe script `start` (será definido no deploy).
+- O `node` puro não executa `parameter properties` (`constructor(private readonly x)`); o dev roda com `tsx`. Em produção o `start` roda o bundle gerado pelo `build`, então isso só vale para o dev.
 - IDs são UUID (`randomUUID`), senha com `bcrypt` chamado direto no caso de uso.
 - Autenticação: `POST /sessions` devolve um JWT de acesso (`@fastify/jwt`, `sub` = id da org, expira em 10 min, ver `ACCESS_TOKEN_OPTIONS`) e um `refresh_token`. O caso de uso só valida credenciais e o controller assina o token e chama `CreateRefreshTokenUseCase`. `InvalidCredentialsError` serve para email inexistente e senha errada (não revelar quais emails existem). Rotas protegidas usam `{ onRequest: [verifyJwt] }`, leem `request.user.sub` (o id da org vem sempre do token, nunca do body) e declaram `security: [{ bearerAuth: [] }]` no `schema` para o Swagger/Scalar exibir o campo do Bearer token (o esquema `bearerAuth` está registrado em `app.ts`). Exemplo: `POST /pets`. Refresh token: opaco (32 bytes aleatórios), guardado só como hash SHA-256 na tabela `refresh_tokens`, válido por 7 dias e trafega no body (`refresh_token`), para servir web e mobile. `PATCH /sessions/refresh` faz rotação (revoga o usado e emite novo). Reuso de um token já revogado revoga todos os tokens da org (detecção de reuso) e devolve 401 `InvalidRefreshTokenError`. `POST /sessions/logout` (body `refresh_token`) revoga o token e é idempotente: sempre 204, e não conta como reuso. O access token já emitido continua válido até expirar (10 min). Exige `JWT_SECRET` no `.env`; os testes usam o valor do `vitest.config.ts`.
 
@@ -71,7 +73,6 @@ Escrever os testes primeiro (TDD) e implementar depois. Um teste por regra de ne
 
 ## Pendências conhecidas
 
-- Sem script `start` de produção.
 - Sem política de tamanho mínimo de senha (hoje `min(1)`).
 - A limpeza de refresh tokens expirados é um script (`pnpm jobs:cleanup-refresh-tokens`, em `auth/interfaces/jobs/`) que ainda precisa ser agendado no deploy. Só apaga os expirados; os revogados ainda válidos ficam por causa da detecção de reuso.
 - Token válido de uma org que não existe mais: o `POST /pets` devolveria 500 (violação da FK). Não há remoção de org nem `findById` em `OrgsRepository`.
